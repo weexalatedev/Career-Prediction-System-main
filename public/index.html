@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>CareerPath AI — Career Prediction System</title>
+  <meta name="description" content="Answer 19 questions about your skills and interests and get an explainable career recommendation across 12 tech roles." />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%236366f1'/%3E%3Cstop offset='1' stop-color='%23a855f7'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='14' fill='url(%23g)'/%3E%3Cpath d='M20 44 L30 20 L38 36 L44 26 L50 44' stroke='white' stroke-width='5' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div class="bg-orbs" aria-hidden="true"><span></span><span></span><span></span></div>
+
+  <header class="nav">
+    <a class="brand" href="#top">
+      <svg viewBox="0 0 64 64" width="34" height="34" aria-hidden="true"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#6366f1"/><stop offset="1" stop-color="#a855f7"/></linearGradient></defs><rect width="64" height="64" rx="14" fill="url(#lg)"/><path d="M20 44 L30 20 L38 36 L44 26 L50 44" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <span>CareerPath<em>AI</em></span>
+    </a>
+    <nav class="nav-links">
+      <a href="#predict">Predict</a>
+      <a href="#how">How it works</a>
+      <a href="#about">About</a>
+      <button id="historyBtn" class="btn ghost sm" type="button">🕘 History</button>
+    </nav>
+  </header>
+
+  <main id="top">
+    <!-- ============================= HERO ============================= -->
+    <section class="hero">
+      <div class="hero-copy">
+        <span class="pill">✦ Explainable career guidance</span>
+        <h1>Discover the tech career <span class="grad">made for you</span></h1>
+        <p>
+          Answer 19 quick questions about your skills, interests and working style.
+          Our hybrid engine — a rule-based career-fit model blended with a random
+          forest trained on 6,900 career records — recommends your best-fit role
+          and shows <strong>why</strong>.
+        </p>
+        <div class="hero-cta">
+          <a class="btn primary lg" href="#predict">Start my prediction →</a>
+          <a class="btn ghost lg" href="#how">How it works</a>
+        </div>
+        <div class="hero-stats">
+          <div><b>12</b><span>job roles</span></div>
+          <div><b>19</b><span>signals analysed</span></div>
+          <div><b>6,901</b><span>dataset records</span></div>
+          <div><b>100%</b><span>explainable</span></div>
+        </div>
+      </div>
+      <div class="hero-art">
+        <img src="/assets/undraw_online_resume.png" alt="Person reviewing their career profile" loading="lazy" />
+        <div class="float-card fc1">🔐 Network Security Engineer<br /><small>93% fit match</small></div>
+        <div class="float-card fc2">📱 Mobile Applications Developer<br /><small>87% fit match</small></div>
+      </div>
+    </section>
+
+    <!-- ============================ WIZARD ============================ -->
+    <section id="predict" class="wizard-section">
+      <h2 class="section-title">Your career profile</h2>
+      <p class="section-sub">Takes about 2 minutes · nothing is stored on a server — results live in your browser</p>
+
+      <div class="wizard card">
+        <div class="progress-row">
+          <div class="steps" id="stepDots"></div>
+          <div class="progress"><div class="bar" id="progressBar"></div></div>
+        </div>
+
+        <form id="wizardForm" autocomplete="off" novalidate>
+          <!-- Step 1 -->
+          <fieldset class="step" data-step="0">
+            <legend>👋 About you</legend>
+            <p class="step-hint">Optional — only used to personalise your saved results.</p>
+            <div class="grid-2">
+              <label class="field"><span>Full name</span><input name="name" type="text" placeholder="Ada Lovelace" maxlength="80" /></label>
+              <label class="field"><span>Email</span><input name="email" type="email" placeholder="ada@example.com" maxlength="120" /></label>
+              <label class="field"><span>Contact number</span><input name="contact" type="tel" placeholder="+1 555 0100" maxlength="24" /></label>
+            </div>
+          </fieldset>
+
+          <!-- Step 2 -->
+          <fieldset class="step" data-step="1">
+            <legend>🧠 Core skills</legend>
+            <p class="step-hint">Drag the sliders — be honest, the engine rewards honesty.</p>
+            <label class="field slider"><span>Rate your logical quotient <b data-out="logicalQuotient">5</b>/10</span><input type="range" name="logicalQuotient" min="0" max="10" value="5" /></label>
+            <label class="field slider"><span>Rate your coding skills <b data-out="codingSkills">5</b>/10</span><input type="range" name="codingSkills" min="0" max="10" value="5" /></label>
+            <label class="field slider"><span>Hackathons participated <b data-out="hackathons">1</b></span><input type="range" name="hackathons" min="0" max="10" value="1" /></label>
+            <label class="field slider"><span>Rate your public speaking <b data-out="publicSpeaking">5</b>/10</span><input type="range" name="publicSpeaking" min="0" max="10" value="5" /></label>
+          </fieldset>
+
+          <!-- Step 3 -->
+          <fieldset class="step" data-step="2">
+            <legend>📚 Learning style</legend>
+            <div class="grid-2">
+              <div class="field"><span>Self-learning capability</span><div class="seg" data-name="selfLearning"></div></div>
+              <div class="field"><span>Extra courses completed</span><div class="seg" data-name="extraCourses"></div></div>
+              <div class="field"><span>Took advice from seniors/elders</span><div class="seg" data-name="seniorsInput"></div></div>
+              <div class="field"><span>Worked in teams before</span><div class="seg" data-name="teamWork"></div></div>
+              <div class="field"><span>Are you an introvert?</span><div class="seg" data-name="introvert"></div></div>
+            </div>
+            <div class="grid-2">
+              <div class="field"><span>Reading & writing skills</span><div class="seg tri" data-name="readingWriting" data-options="poor,medium,excellent"></div></div>
+              <div class="field"><span>Memory capability</span><div class="seg tri" data-name="memory" data-options="poor,medium,excellent"></div></div>
+            </div>
+          </fieldset>
+
+          <!-- Step 4 -->
+          <fieldset class="step" data-step="3">
+            <legend>💼 Work style</legend>
+            <div class="grid-2">
+              <div class="field"><span>Are you a smart or hard worker?</span><div class="seg" data-name="workStyle" data-options="smart,hard" data-labels="Smart worker,Hard worker"></div></div>
+              <div class="field"><span>Management or Technical?</span><div class="seg" data-name="managementTechnical" data-options="Management,Technical"></div></div>
+              <label class="field"><span>Type of company you want to settle in</span><select name="companyType" data-required></select></label>
+              <label class="field"><span>Interested career area</span><select name="careerArea" data-required></select></label>
+            </div>
+          </fieldset>
+
+          <!-- Step 5 -->
+          <fieldset class="step" data-step="4">
+            <legend>🎯 Interests</legend>
+            <div class="grid-2">
+              <label class="field"><span>Interested subjects</span><select name="interestedSubjects" data-required></select></label>
+              <label class="field"><span>Certification you hold / want</span><select name="certifications" data-required></select></label>
+              <label class="field"><span>Workshops attended</span><select name="workshops" data-required></select></label>
+              <label class="field"><span>Interested type of books</span><select name="interestedBooks" data-required></select></label>
+            </div>
+          </fieldset>
+
+          <div class="wizard-nav">
+            <button type="button" class="btn ghost" id="backBtn" disabled>← Back</button>
+            <span class="step-count" id="stepCount">Step 1 of 5</span>
+            <button type="button" class="btn primary" id="nextBtn">Next →</button>
+            <button type="submit" class="btn primary" id="predictBtn" hidden>✨ Predict my career</button>
+          </div>
+        </form>
+      </div>
+    </section>
+
+    <!-- ============================ RESULT ============================ -->
+    <section id="result" class="result-section" hidden>
+      <h2 class="section-title">Your recommendation</h2>
+      <div class="result card" id="resultCard"></div>
+      <canvas id="confetti" class="confetti" hidden></canvas>
+    </section>
+
+    <!-- =========================== HOW/ABOUT ========================== -->
+    <section id="how" class="info">
+      <h2 class="section-title">How it works</h2>
+      <div class="cards-3">
+        <div class="mini card"><span class="ico">📝</span><h3>1 · Capture</h3><p>19 signals: skill sliders, learning style, work preferences and interests — the same feature set as the original research model.</p></div>
+        <div class="mini card"><span class="ico">⚖️</span><h3>2 · Score</h3><p>A rule-based CareerFit engine maps your answers onto 12 tech roles. A random forest (80 trees) trained on the dataset adds a second opinion.</p></div>
+        <div class="mini card"><span class="ico">🔍</span><h3>3 · Explain</h3><p>You get a ranked shortlist with confidence and the exact reasons that drove the #1 pick — no black box.</p></div>
+      </div>
+    </section>
+
+    <section id="about" class="info">
+      <h2 class="section-title">About this engine</h2>
+      <div class="about card">
+        <p><strong>Honesty note:</strong> analysis of the original dataset (<code>mldata.csv</code>, 6,901 records) shows its features are statistically independent of the suggested job role — a random forest trained on it scores ≈7% on unseen data (chance ≈ 8%). The original project's Streamlit app silently shipped that model.</p>
+        <p>This rebuild keeps the ML pipeline (it still runs 80 exported decision trees server-side) but blends it with an <strong>explainable, hand-tuned rule engine</strong> that is the primary recommendation signal. Predictions are deterministic, transparent and useful — and the methodology is documented in the README.</p>
+        <p class="tech">Built as a zero-dependency static app + Cloudflare Worker API. No cookies, no trackers; saved results live only in your browser.</p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <span>CareerPath AI — rebuilt from the Career Prediction System</span>
+    <span class="dot">·</span><a href="https://developers.cloudflare.com/workers/" target="_blank" rel="noopener">Runs on Cloudflare Workers</a>
+  </footer>
+
+  <!-- History drawer -->
+  <div class="drawer-backdrop" id="drawerBackdrop" hidden></div>
+  <aside class="drawer" id="historyDrawer" hidden aria-label="Saved predictions">
+    <div class="drawer-head"><h3>🕘 Saved predictions</h3><button class="btn ghost sm" id="closeHistory">Close</button></div>
+    <div id="historyList" class="history-list"></div>
+    <div class="drawer-foot"><button class="btn ghost sm" id="exportCsv">⬇ Export CSV</button><button class="btn danger sm" id="clearHistory">Clear all</button></div>
+  </aside>
+
+  <div id="toast" class="toast" hidden></div>
+  <script type="module" src="/app.js"></script>
+</body>
+</html>

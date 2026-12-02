@@ -4,3 +4,5 @@
 /Procfile
 *.sh
 /__pycache__
+node_modules/
+.wrangler/
