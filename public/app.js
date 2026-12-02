@@ -1,5 +1,8 @@
 /* CareerPath AI — frontend logic (vanilla ES module, zero dependencies) */
-import { ruleProbabilities } from '/engine.js';
+import {
+  ruleProbabilities, categoryScoresFromProbs, improvementHints,
+  roleCatalog, encodeShareState, decodeShareState,
+} from '/engine.js';
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
@@ -188,7 +191,12 @@ async function predict(answers) {
       .sort((a, b) => b.prob - a.prob);
     const code = Object.keys(roleNames).find((c) => roleNames[c] === top[0].role);
     const why = (reasons[code] || []).sort((a, b) => b.points - a.points).slice(0, 5).map((r) => r.label);
-    return { predictions: top, confidence: top[0].prob, why, mode: 'local', error: String(err.message || err) };
+    const categories = categoryScoresFromProbs(Object.fromEntries(top.map((t) => [t.role, t.prob])));
+    return {
+      predictions: top, confidence: top[0].prob, why, categories,
+      improvements: improvementHints(answers, top[0].role),
+      mode: 'local', error: String(err.message || err),
+    };
   }
 }
 
@@ -212,11 +220,25 @@ function esc(s) {
   return d.innerHTML;
 }
 
-function renderResult(res, meta) {
+function renderResult(res, modelMeta, answers, who) {
   const card = $('#resultCard');
   const top = res.predictions.slice(0, 6);
   const pct = Math.round(res.confidence * 100);
   const when = new Date().toLocaleString();
+  const cats = res.categories || {};
+  const catRows = Object.entries(cats)
+    .sort((a, b) => b[1] - a[1])
+    .map(([cat, p]) => `
+      <div class="bar-row">
+        <span class="name">${esc(cat)}</span>
+        <div class="bar-track"><div class="bar-fill" data-w="${Math.round(p * 100)}"></div></div>
+        <span class="pct">${Math.round(p * 100)}%</span>
+      </div>`).join('');
+  const steps = (res.improvements || [])
+    .map((t) => `<li>${esc(t)}</li>`).join('');
+  // Shareable permalink for this exact profile.
+  const shareToken = encodeShareState({ a: answers, w: who });
+  history.replaceState(null, '', '#p=' + shareToken);
   card.innerHTML = `
     <div class="result-top">
       <div class="gauge">${gaugeSVG(res.confidence)}<div class="val">${pct}%<small>fit match</small></div></div>
@@ -235,12 +257,18 @@ function renderResult(res, meta) {
           <span class="pct">${Math.round(p.prob * 100)}%</span>
         </div>`).join('')}
     </div>
+    <div class="cats">
+      <h4>Where you fit across fields</h4>
+      ${catRows}
+    </div>
+    ${steps ? `<div class="next-steps"><h4>Next steps to strengthen your top fit</h4><ul>${steps}</ul></div>` : ''}
     <div class="result-actions">
       <button class="btn primary" id="againBtn">↻ New prediction</button>
+      <button class="btn ghost" id="shareBtn">🔗 Copy share link</button>
       <button class="btn ghost" id="copyBtn">⧉ Copy summary</button>
     </div>
     <p class="mode-note">${res.mode === 'server'
-      ? `⚡ Predicted server-side on Cloudflare Workers — hybrid engine (rules + ${meta ? meta.nTrees : 80}-tree forest).`
+      ? `⚡ Predicted server-side on Cloudflare Workers — hybrid engine (rules + ${modelMeta ? modelMeta.nTrees : 80}-tree forest).`
       : '📵 Serverless API unreachable — used the built-in browser engine (rules only).'} </p>`;
   requestAnimationFrame(() => {
     $$('.bar-fill', card).forEach((b) => { b.style.width = b.dataset.w + '%'; });
@@ -250,6 +278,12 @@ function renderResult(res, meta) {
   $('#againBtn').addEventListener('click', () => {
     showStep(0);
     $('#predict').scrollIntoView({ behavior: 'smooth' });
+  });
+  $('#shareBtn').addEventListener('click', async () => {
+    try {
+      await navigator.clipboard.writeText(location.origin + location.pathname + location.hash);
+      toast('Share link copied ✓ anyone opening it sees this prediction.');
+    } catch { toast('Could not access clipboard.', true); }
   });
   $('#copyBtn').addEventListener('click', async () => {
     const lines = [
@@ -321,13 +355,16 @@ function renderHistory() {
         <span>${esc(new Date(h.t).toLocaleString())}</span></span>
     </div>`).join('');
   $$('.hist-item', el).forEach((item) => {
-    item.addEventListener('click', () => refillForm(loadHistory()[+item.dataset.i]));
+    item.addEventListener('click', () => {
+      const h = loadHistory()[+item.dataset.i];
+      refillForm(h.answers, h.who);
+    });
   });
 }
-function refillForm(entry) {
-  if (!entry) return;
+function refillForm(answers, who) {
+  if (!answers) return;
   const form = $('#wizardForm');
-  for (const [k, v] of Object.entries(entry.answers || {})) {
+  for (const [k, v] of Object.entries(answers || {})) {
     const slider = $(`input[type=range][name="${k}"]`, form);
     if (slider) { slider.value = v; slider.dispatchEvent(new Event('input')); continue; }
     const seg = $(`.seg[data-name="${k}"]`, form);
@@ -342,7 +379,7 @@ function refillForm(entry) {
   }
   for (const k of ['name', 'email', 'contact']) {
     const input = $(`input[name="${k}"]`, form);
-    if (input && entry.who && entry.who[k]) input.value = entry.who[k];
+    if (input && who && who[k]) input.value = who[k];
   }
   closeDrawer();
   showStep(0);
@@ -370,36 +407,73 @@ function exportCsv() {
   URL.revokeObjectURL(url);
   toast('CSV exported ✓');
 }
-function init() {
+
+/* --------------------------- role explorer --------------------------- */
+function renderRoles() {
+  const { roles } = roleCatalog();
+  const grid = $('#rolesGrid');
+  grid.innerHTML = roles.map((r, i) => `
+    <div class="role-card card">
+      <span class="cat-tag">${esc(r.category)}</span>
+      <h3>${esc(r.role)}</h3>
+      <p>${esc(r.blurb)}</p>
+      <button class="btn ghost sm" data-i="${i}" type="button">🎲 Load example profile</button>
+    </div>`).join('');
+  $$('button[data-i]', grid).forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const r = roles[+btn.dataset.i];
+      refillForm(r.example, null);
+      showStep(0);
+      $('#predict').scrollIntoView({ behavior: 'smooth' });
+      toast(`Example profile for ${r.role} loaded — hit Predict!`);
+    });
+  });
+}
+
+/* ----------------------- prediction flow ---------------------------- */
+async function runPrediction(answers, who) {
+  if (state.busy) return;
+  state.busy = true;
+  const btn = $('#predictBtn');
+  btn.disabled = true;
+  btn.textContent = 'Analysing…';
+  try {
+    const res = await predict(answers);
+    renderResult(res, res.meta, answers, who);
+    addHistory({ t: Date.now(), who, answers, predictions: res.predictions, confidence: res.confidence, why: res.why });
+    if (res.mode === 'local' && res.error) toast('API unavailable — used the built-in engine.', true);
+  } catch (err) {
+    toast('Prediction failed: ' + (err.message || err), true);
+  } finally {
+    state.busy = false;
+    btn.disabled = false;
+    btn.textContent = '✨ Predict my career';
+  }
+}
+
+async function init() {
   initTheme();
   buildDots();
   buildSegments();
   initSliders();
-  loadMeta();
+  await loadMeta();
+  renderRoles();
 
   $('#nextBtn').addEventListener('click', () => { if (validateStep(state.step)) showStep(state.step + 1); });
   $('#backBtn').addEventListener('click', () => showStep(state.step - 1));
 
-  $('#wizardForm').addEventListener('submit', async (e) => {
+  $('#exampleBtn').addEventListener('click', () => {
+    const { roles } = roleCatalog();
+    const r = roles[(Math.random() * roles.length) | 0];
+    refillForm(r.example, null);
+    toast(`Example profile for ${r.role} loaded — review and hit Predict.`);
+  });
+
+  $('#wizardForm').addEventListener('submit', (e) => {
     e.preventDefault();
     if (state.busy || !validateStep(state.step)) return;
-    state.busy = true;
-    const btn = $('#predictBtn');
-    btn.disabled = true;
-    btn.textContent = 'Analysing…';
     const { answers, who } = collectAnswers();
-    try {
-      const res = await predict(answers);
-      renderResult(res, res.meta);
-      addHistory({ t: Date.now(), who, answers, predictions: res.predictions, confidence: res.confidence, why: res.why });
-      if (res.mode === 'local' && res.error) toast('API unavailable — used the built-in engine.', true);
-    } catch (err) {
-      toast('Prediction failed: ' + (err.message || err), true);
-    } finally {
-      state.busy = false;
-      btn.disabled = false;
-      btn.textContent = '✨ Predict my career';
-    }
+    runPrediction(answers, who);
   });
 
   $('#historyBtn').addEventListener('click', openDrawer);
@@ -414,6 +488,19 @@ function init() {
     }
   });
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeDrawer(); });
+
+  // Shared link: #p=<token> pre-fills the wizard and predicts automatically.
+  const shareMatch = location.hash.match(/^#p=([A-Za-z0-9_-]+)$/);
+  if (shareMatch) {
+    const shared = decodeShareState(shareMatch[1]);
+    if (shared && shared.a) {
+      refillForm(shared.a, shared.w || null);
+      toast('Shared profile loaded — predicting…');
+      runPrediction(collectAnswers().answers, shared.w || null);
+      return;
+    }
+    toast('That share link looks malformed — showing a fresh form instead.', true);
+  }
 }
 
 init();

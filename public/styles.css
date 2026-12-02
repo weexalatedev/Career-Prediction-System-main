@@ -270,3 +270,22 @@ fieldset.step legend { font-size: 1.3rem; font-weight: 700; margin-bottom: 4px; 
   * { animation: none !important; transition: none !important; }
   html { scroll-behavior: auto; }
 }
+
+/* ---------- role explorer ---------- */
+.roles-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+.role-card { padding: 20px; display: flex; flex-direction: column; gap: 8px; }
+.role-card h3 { margin: 0; font-size: 1.02rem; }
+.role-card p { margin: 0; color: var(--muted); font-size: 0.88rem; flex: 1; }
+.role-card .btn { align-self: flex-start; }
+.cat-tag {
+  font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.08em;
+  color: var(--accent-3); font-weight: 700;
+}
+.next-steps h4, .cats h4 {
+  margin: 26px 0 12px; color: var(--muted); font-size: 0.9rem;
+  text-transform: uppercase; letter-spacing: 0.08em;
+}
+.next-steps ul { margin: 0; padding-left: 20px; color: var(--muted); font-size: 0.93rem; }
+.next-steps li { margin: 7px 0; }
+.next-steps li::marker { color: var(--accent-2); }
+@media (max-width: 900px) { .roles-grid { grid-template-columns: 1fr; } }

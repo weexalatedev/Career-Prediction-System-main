@@ -181,6 +181,87 @@ const options = model.options;
   assert.ok(Math.abs(hybrid.top[0].prob - pred.predictions[0].prob) < 1e-9);
 
   console.log('OK worker API');
-  console.log('\nAll tests passed. Top pick for the sample dev profile: '
-    + pred.predictions[0].role + ' (' + (pred.confidence * 100).toFixed(1) + '% confidence)');
+}
+
+/* ---------------- 5. v2 features: roles, categories, hints, sharing ---- */
+{
+  const { roleCatalog, ARCHETYPES, ROLE_BLURBS, CATEGORY_ORDER, ROLE_CATEGORIES, categoryScoresFromProbs, improvementHints, encodeShareState, decodeShareState, ruleProbabilities } = await import('../src/rules.js');
+
+  // role catalog
+  const { categories, roles } = roleCatalog();
+  assert.equal(roles.length, 12);
+  assert.deepEqual(categories, CATEGORY_ORDER);
+  for (const r of roles) {
+    assert.ok(r.blurb && r.blurb.length > 10, 'blurb for ' + r.role);
+    assert.ok(CATEGORY_ORDER.includes(r.category), 'category for ' + r.role);
+    assert.ok(Object.values(ROLE_BLURBS).includes(r.blurb), 'blurb source for ' + r.role);
+    // every archetype must be a valid, complete answer set...
+    const { errors } = encodeAnswers(r.example, options);
+    assert.equal(errors.length, 0, 'archetype valid for ' + r.role);
+    // ...and must actually predict its own role as #1 under the rules
+    const { probs } = ruleProbabilities(r.example);
+    const ranked = Object.entries(probs).sort((a, b) => b[1] - a[1]);
+    assert.equal(ranked[0][0], r.role, 'archetype reproduces ' + r.role);
+  }
+  assert.equal(Object.keys(ARCHETYPES).length, 12);
+
+  // category aggregation (name-keyed probs, as produced by hybridPredict)
+  const probs = {
+    'Applications Developer': 0.3, 'Mobile Applications Developer': 0.1,
+    'Database Developer': 0.2, 'Network Security Engineer': 0.15,
+    'Technical Support': 0.1, 'UX Designer': 0.15,
+  };
+  const cats = categoryScoresFromProbs(probs);
+  const catSum = Object.values(cats).reduce((s, v) => s + v, 0);
+  assert.ok(Math.abs(catSum - 1) < 1e-9);
+  assert.ok(cats['Software Engineering'] > cats['Data & Databases']);
+
+  // improvement hints: weak profile vs strong role archetype
+  const weakDev = {
+    logicalQuotient: 3, codingSkills: 2, hackathons: 0, publicSpeaking: 4,
+    selfLearning: 'yes', extraCourses: 'no', seniorsInput: 'no', teamWork: 'yes', introvert: 'no',
+    readingWriting: 'medium', memory: 'medium', workStyle: 'smart', managementTechnical: 'Technical',
+    interestedSubjects: 'Management', interestedBooks: 'Travel', certifications: 'hadoop',
+    workshops: 'data science', companyType: 'Finance', careerArea: 'system developer',
+  };
+  const hints = improvementHints(weakDev, 'Software Developer');
+  assert.ok(hints.length >= 2 && hints.length <= 4, 'hints generated: ' + hints.length);
+  assert.ok(hints.some((h) => h.includes('Coding skills')));
+  // strong profile close to archetype -> fewer/no hints
+  const strongDev = { ...ARCHETYPES['Software Developer'] };
+  assert.equal(improvementHints(strongDev, 'Software Developer').length, 0);
+
+  // share codec round-trip (incl. unicode + tricky chars)
+  const state = { a: weakDev, w: { name: 'Zoë', email: 'z@x.io' } };
+  const token = encodeShareState(state);
+  assert.ok(/^[A-Za-z0-9_-]+$/.test(token), 'url-safe token');
+  assert.deepEqual(decodeShareState(token), state);
+  assert.equal(decodeShareState('!!!not-base64!!!'), null);
+  assert.equal(decodeShareState(''), null);
+
+  // worker: /api/roles + enriched predict response
+  const assetStub = (input) => {
+    const path = typeof input === 'string' ? new URL(input).pathname
+      : input instanceof URL ? input.pathname
+      : new URL(input.url).pathname;
+    return new Response(readFileSync(new URL('../public' + path, import.meta.url)));
+  };
+  const env = { ASSETS: { fetch: assetStub } };
+  const req = (path, init) => new Request('https://demo.example' + path, init);
+
+  let res = await worker.fetch(req('/api/roles'), env, {});
+  assert.equal(res.status, 200);
+  const catalog = await res.json();
+  assert.equal(catalog.roles.length, 12);
+  assert.ok(catalog.roles.every((r) => r.example && r.blurb && r.category));
+
+  res = await worker.fetch(req('/api/predict', { method: 'POST', body: JSON.stringify({ answers: weakDev }), headers: { 'content-type': 'application/json' } }), env, {});
+  assert.equal(res.status, 200);
+  const pred = await res.json();
+  const predCatSum = Object.values(pred.categories).reduce((s, v) => s + v, 0);
+  assert.ok(Math.abs(predCatSum - 1) < 1e-6, 'response categories sum to 1');
+  assert.ok(Array.isArray(pred.improvements) && pred.improvements.length > 0);
+
+  console.log('OK v2 features (roles, categories, hints, sharing)');
+  console.log('\nAll tests passed.');
 }

@@ -4,7 +4,9 @@
  */
 import { predictForest, createModelCache } from './inference.js';
 import { encodeAnswers, FEATURE_LABELS } from './encoding.js';
-import { hybridPredict } from './rules.js';
+import {
+  hybridPredict, roleCatalog, categoryScoresFromProbs, improvementHints,
+} from './rules.js';
 
 const JSON_HEADERS = {
   'content-type': 'application/json; charset=utf-8',
@@ -47,6 +49,10 @@ async function handleApi(request, env) {
       });
     }
 
+    if (pathname === '/api/roles' && request.method === 'GET') {
+      return json(roleCatalog());
+    }
+
     if (pathname === '/api/predict' && request.method === 'POST') {
       let body;
       try {
@@ -66,11 +72,16 @@ async function handleApi(request, env) {
       if (errors && errors.length) return json({ error: 'Validation failed', details: errors }, 422);
 
       const result = hybridPredict(answers, model, predictForest, model.options, encodeAnswers);
+      const categories = categoryScoresFromProbs(
+        Object.fromEntries(result.top.map((t) => [t.role, t.prob]))
+      );
 
       return json({
         predictions: result.top,
         confidence: result.top[0].prob,
         why: result.why,
+        categories,
+        improvements: improvementHints(answers, result.top[0].role),
         forestTop: result.forestTop,
         meta: {
           nTrees: model.meta.nTrees,

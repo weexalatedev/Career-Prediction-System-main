@@ -18,6 +18,7 @@
     </a>
     <nav class="nav-links">
       <a href="#predict">Predict</a>
+      <a href="#roles">Roles</a>
       <a href="#how">How it works</a>
       <a href="#about">About</a>
       <button id="historyBtn" class="btn ghost sm" type="button">🕘 History</button>
@@ -126,6 +127,7 @@
           </fieldset>
 
           <div class="wizard-nav">
+            <button type="button" class="btn ghost sm" id="exampleBtn" title="Fill the form with a sample profile">🎲 Example profile</button>
             <button type="button" class="btn ghost" id="backBtn" disabled>← Back</button>
             <span class="step-count" id="stepCount">Step 1 of 5</span>
             <button type="button" class="btn primary" id="nextBtn">Next →</button>
@@ -140,6 +142,13 @@
       <h2 class="section-title">Your recommendation</h2>
       <div class="result card" id="resultCard"></div>
       <canvas id="confetti" class="confetti" hidden></canvas>
+    </section>
+
+    <!-- ======================== ROLE EXPLORER ========================= -->
+    <section id="roles" class="info">
+      <h2 class="section-title">Explore the 12 roles</h2>
+      <p class="section-sub">Every role the engine can recommend — load an example profile to see how it scores.</p>
+      <div class="roles-grid" id="rolesGrid"></div>
     </section>
 
     <!-- =========================== HOW/ABOUT ========================== -->

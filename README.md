@@ -43,6 +43,17 @@ npm run train      # re-train + re-export public/model.json from data/mldata.csv
   storage), re-loadable with one click, exportable to CSV.
 - **Resilience**: if the API is unreachable, the UI falls back to the same
   rule engine compiled into the browser — the app never breaks.
+- **Role explorer**: browse all 12 roles with descriptions and a
+  one-click "example profile" (auto-tuned so it actually scores as that
+  role) — also reachable from the 🎲 Example profile button in the wizard.
+- **Category fit breakdown**: results show where your probability mass sits
+  across Software Engineering, Data, Security, People, Design and QA.
+- **Next-step coaching**: each result lists concrete skill gaps vs the
+  archetype for your top role (e.g. "coding skills 4/10 — strong
+  Software Developers typically sit around 9/10").
+- **Shareable permalinks**: every result updates the URL with an encoded
+  profile (`#p=...`); "Copy share link" lets anyone reproduce your exact
+  prediction — everything runs client-side from the token.
 
 ## API
 
@@ -50,7 +61,8 @@ npm run train      # re-train + re-export public/model.json from data/mldata.csv
 | --- | --- | --- |
 | `/api/health` | GET | `{ok, classes, meta}` — model status + metrics |
 | `/api/meta` | GET | Option lists (populates the form), labels, metadata |
-| `/api/predict` | POST | `{answers:{...19 fields...}}` -> ranked roles + reasons |
+| `/api/roles` | GET | Catalog of all 12 roles: blurb, category, example profile |
+| `/api/predict` | POST | `{answers:{...19 fields...}}` -> ranked roles, per-category fit, next-step hints, reasons |
 
 Example:
 
@@ -99,6 +111,10 @@ This rebuild therefore uses a **hybrid engine**:
    pipeline, re-implemented as a dependency-free JS CART trainer (bootstrap +
    sqrt-feature splits, 80 trees), exported to flat JSON and executed by
    `src/inference.js` inside the Worker. Final score = 0.8 x rules + 0.2 x forest.
+   Each role also ships an **archetype profile**: seeded from the rule tables,
+   then hill-climbed over the whole answer space until it maximises that
+   role's probability — all 12 archetypes reproduce their role as the #1
+   prediction, powering the role explorer and the next-step hints.
 
 The result is deterministic, explainable, and honest about its limitations —
 the "About" section in the UI states this too.
