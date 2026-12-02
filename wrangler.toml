@@ -1,0 +1,14 @@
+name = "career-prediction-app"
+main = "src/worker.js"
+compatibility_date = "2025-01-01"
+
+[assets]
+directory = "./public"
+binding = "ASSETS"
+not_found_handling = "404-page"
+# API routes are handled by the Worker first; everything else is served
+# directly from static assets (fast path, no Worker invocation cost).
+run_worker_first = ["/api/*"]
+
+[observability]
+enabled = true

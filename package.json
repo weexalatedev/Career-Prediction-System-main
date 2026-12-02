@@ -1,0 +1,19 @@
+{
+  "name": "career-prediction-app",
+  "version": "2.0.0",
+  "description": "Career Prediction System — static web app + serverless ML API, ready to deploy on Cloudflare",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "train": "node scripts/train.js && cp src/rules.js public/engine.js",
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "test": "node scripts/test.js"
+  },
+  "devDependencies": {
+    "wrangler": "^4.0.0"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}
